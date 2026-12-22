@@ -1,136 +1,199 @@
 import React, { useEffect, useState } from 'react';
-import { Dataset, Period, WeeklyTimetable } from '../types';
+import { Dataset, Period, TimetableSlot } from '../types';
+import { getPeriods, timetableFor, toMinutes } from '../services/schedulingService';
+import { formatClockTime, formatPeriodRange, karachiNow } from './shared';
 
 interface LiveTrackerBannerProps {
   dataset: Dataset;
   activeYear: string;
-  optimizationScore: number;
+  auditScore: number;
+  /** Total teacher plus room clashes from the same audit, if available. */
+  clashCount?: number;
+  overloadCount?: number;
+}
+
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+interface NextClass {
+  day: string;
+  whenLabel: string;
+  period: Period;
+  slot: TimetableSlot;
+}
+
+/**
+ * The next scheduled class for the year after the given Karachi time.
+ * Free periods are skipped, Sunday is skipped, and the search wraps into
+ * the following week so there is always an answer when classes exist.
+ */
+function findNextClass(
+  dataset: Dataset,
+  year: string,
+  todayName: string,
+  nowMinutes: number
+): NextClass | null {
+  const todayIndex = WEEK.indexOf(todayName);
+  const timetable = timetableFor(dataset, year);
+  for (let offset = 0; offset <= 7; offset++) {
+    const day = WEEK[(todayIndex + offset) % 7];
+    if (day === 'Sunday') continue;
+    const periods = getPeriods(dataset, year, day)
+      .filter((p) => !p.isBreak && typeof p.num === 'number')
+      .sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
+    for (const period of periods) {
+      const start = toMinutes(period.start);
+      if (start === null) continue;
+      if (offset === 0 && start <= nowMinutes) continue;
+      const slot = (timetable[day] || []).find((s) => s.period === period.num);
+      if (slot) {
+        return {
+          day,
+          whenLabel: offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : day,
+          period,
+          slot
+        };
+      }
+    }
+  }
+  return null;
 }
 
 export const LiveTrackerBanner: React.FC<LiveTrackerBannerProps> = ({
   dataset,
   activeYear,
-  optimizationScore
+  auditScore,
+  clashCount,
+  overloadCount
 }) => {
-  const [ongoingLabel, setOngoingLabel] = useState('ONGOING CLASS');
-  const [mainText, setMainText] = useState('Checking schedule...');
-  const [progressPct, setProgressPct] = useState(0);
-  const [bannerClass, setBannerClass] = useState('');
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const checkSchedule = () => {
-      const now = new Date();
-      let karachiDate = now;
-      try {
-        karachiDate = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-      } catch (e) {
-        // fallback
-      }
-
-      const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const currentDay = dayNames[karachiDate.getDay()];
-      const currentMinutes = karachiDate.getHours() * 60 + karachiDate.getMinutes();
-      const currentSeconds = karachiDate.getHours() * 3600 + karachiDate.getMinutes() * 60 + karachiDate.getSeconds();
-
-      if (currentDay === 'Sunday') {
-        setOngoingLabel('CLOSED');
-        setMainText('Sunday — Department Closed (No Classes)');
-        setBannerClass('is-free');
-        setProgressPct(0);
-        return;
-      }
-
-      // Determine period set
-      let activePeriods: Period[] = dataset.periods;
-      if (currentDay === 'Friday' && dataset.fridayPeriods) {
-        activePeriods = dataset.fridayPeriods;
-      } else if (activeYear === '1st' && dataset.periods_1st) {
-        activePeriods = dataset.periods_1st;
-      }
-
-      let activePeriodInfo: Period | null = null;
-      activePeriods.forEach(p => {
-        if (p.start && p.end) {
-          const [sH, sM] = p.start.split(':').map(Number);
-          const [eH, eM] = p.end.split(':').map(Number);
-          if (currentMinutes >= sH * 60 + sM && currentMinutes < eH * 60 + eM) {
-            activePeriodInfo = p;
-          }
-        }
-      });
-
-      if (activePeriodInfo) {
-        const [sH, sM] = (activePeriodInfo as Period).start!.split(':').map(Number);
-        const [eH, eM] = (activePeriodInfo as Period).end!.split(':').map(Number);
-        const startSec = sH * 3600 + sM * 60;
-        const endSec = eH * 3600 + eM * 60;
-        const pct = Math.min(100, Math.max(0, ((currentSeconds - startSec) / (endSec - startSec)) * 100));
-        setProgressPct(pct);
-
-        if ((activePeriodInfo as Period).isBreak) {
-          setBannerClass('is-break');
-          setOngoingLabel(currentDay === 'Friday' ? '🕌 JUMMA PRAYER' : '☕ BREAK TIME');
-          setMainText(`${(activePeriodInfo as Period).label} · ${(activePeriodInfo as Period).time}`);
-        } else {
-          setBannerClass('');
-          setOngoingLabel('ONGOING CLASS');
-          const ttKey = `timetable_${activeYear}` as keyof Dataset;
-          const tt = (dataset[ttKey] as WeeklyTimetable) || {};
-          const slot = (tt[currentDay] || []).find(s => s.period === (activePeriodInfo as Period).num);
-
-          if (slot) {
-            setMainText(`${(activePeriodInfo as Period).label} · ${slot.subject} — ${slot.teacher} · ${slot.room}`);
-          } else {
-            setMainText(`${(activePeriodInfo as Period).label} · Free Period / Lab Practice`);
-          }
-        }
-      } else {
-        setBannerClass('is-free');
-        setOngoingLabel('SCHEDULE');
-        setProgressPct(0);
-        setMainText(`Afternoon Shift: 12:10 PM – 05:20 PM · ${currentDay}`);
-      }
-    };
-
-    checkSchedule();
-    const interval = setInterval(checkSchedule, 1000);
+    const interval = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(interval);
-  }, [dataset, activeYear]);
+  }, []);
+
+  const k = karachiNow(now);
+  const isSunday = k.dayName === 'Sunday';
+  const periods = isSunday ? [] : getPeriods(dataset, activeYear, k.dayName);
+  const currentPeriod =
+    periods.find((p) => {
+      const start = toMinutes(p.start);
+      const end = toMinutes(p.end);
+      return start !== null && end !== null && k.minutes >= start && k.minutes < end;
+    }) ?? null;
+  const firstPeriod = periods[0] ?? null;
+  const lastPeriod = periods[periods.length - 1] ?? null;
+  const timetable = timetableFor(dataset, activeYear);
+  const currentSlot =
+    currentPeriod && !currentPeriod.isBreak
+      ? (timetable[k.dayName] || []).find((s) => s.period === currentPeriod.num) ?? null
+      : null;
+  const nextClass = findNextClass(dataset, activeYear, k.dayName, k.minutes);
+
+  let bannerClass = 'is-free';
+  let statusLabel = 'Schedule';
+  let mainText = '';
+  let progressPct = 0;
+  let progressText = 'No period is running';
+
+  if (isSunday) {
+    statusLabel = 'Department closed';
+    mainText = 'No classes on Sunday.';
+    progressText = 'Department closed on Sunday';
+  } else if (currentPeriod) {
+    const startSec = (toMinutes(currentPeriod.start) ?? 0) * 60;
+    const endSec = (toMinutes(currentPeriod.end) ?? 0) * 60;
+    progressPct =
+      endSec > startSec
+        ? Math.min(100, Math.max(0, ((k.seconds - startSec) / (endSec - startSec)) * 100))
+        : 0;
+    const elapsed = Math.round(progressPct);
+    if (currentPeriod.isBreak) {
+      bannerClass = 'is-break';
+      statusLabel = k.dayName === 'Friday' ? 'Jumma break' : 'Break';
+      mainText = `${currentPeriod.label}, ${formatPeriodRange(currentPeriod)}.`;
+      progressText = `${elapsed} percent of the break elapsed, ends ${formatClockTime(currentPeriod.end)}`;
+    } else if (currentSlot) {
+      bannerClass = 'is-live-now';
+      statusLabel = `Now running, ${currentPeriod.label} (${activeYear} Year)`;
+      mainText = `${currentSlot.subject} with ${currentSlot.teacher} in ${currentSlot.room}, ${formatPeriodRange(currentPeriod)}.`;
+      progressText = `${elapsed} percent of ${currentPeriod.label} elapsed, ends ${formatClockTime(currentPeriod.end)}`;
+    } else {
+      bannerClass = 'is-free';
+      statusLabel = `${currentPeriod.label}, no class scheduled (${activeYear} Year)`;
+      mainText = `No class is scheduled in this period, ${formatPeriodRange(currentPeriod)}.`;
+      progressText = `${elapsed} percent of ${currentPeriod.label} elapsed, ends ${formatClockTime(currentPeriod.end)}`;
+    }
+  } else if (firstPeriod && k.minutes < (toMinutes(firstPeriod.start) ?? 0)) {
+    statusLabel = 'Classes have not started yet';
+    mainText = `First period starts at ${formatClockTime(firstPeriod.start)} today (${activeYear} Year).`;
+    progressText = 'Classes have not started yet today';
+  } else if (lastPeriod && k.minutes >= (toMinutes(lastPeriod.end) ?? 0)) {
+    statusLabel = 'Classes finished for today';
+    mainText = `Last period ended at ${formatClockTime(lastPeriod.end)} today (${activeYear} Year).`;
+    progressPct = 100;
+    progressText = 'All periods finished for today';
+  } else {
+    statusLabel = 'Between periods';
+    mainText = `No period is running right now (${activeYear} Year).`;
+  }
+
+  const nextText = nextClass
+    ? `Next class: ${nextClass.whenLabel} ${nextClass.period.label}, ${nextClass.slot.subject} with ${nextClass.slot.teacher} in ${nextClass.slot.room}, starts ${formatClockTime(nextClass.period.start)}.`
+    : 'No further classes are scheduled in this timetable.';
 
   return (
     <div id="liveTrackerBanner" className={`live-tracker-banner non-printable ${bannerClass}`}>
-      {/* LEFT: shift + pulse */}
       <div className="tracker-left">
-        <div className="pulse-dot"></div>
+        <div className="pulse-dot" aria-hidden="true"></div>
         <div>
-          <div className="tracker-shift-label">Afternoon Shift</div>
-          <div style={{ fontSize: '0.72rem', fontWeight: 700, opacity: 0.85, fontFamily: "'Inter', sans-serif" }}>
-            LIVE · 12:10 PM – 05:20 PM
+          <div className="tracker-shift-label">{dataset.institution.shift}</div>
+          <div className="tracker-datetime">
+            {k.dateLabel} · {k.timeLabel}
           </div>
         </div>
       </div>
 
-      {/* CENTER: current class info */}
-      <div className="tracker-center">
-        <div className="tracker-ongoing-label">{ongoingLabel}</div>
+      <div className="tracker-center" role="status" aria-live="polite">
+        <div className="tracker-ongoing-label">{statusLabel}</div>
         <div id="activePeriodText" className="tracker-main-text">
           {mainText}
         </div>
-        <div className="tracker-sub-text">GCT Bhakkar · CIT Department · Self Finance</div>
+        <div className="tracker-next">{nextText}</div>
+        <div className="tracker-sub-text">
+          GCT Bhakkar · CIT Department · {dataset.institution.session}
+        </div>
       </div>
 
-      {/* RIGHT: status chips */}
       <div className="tracker-right">
-        <span id="optimizationScoreBadge" className="tracker-chip">
-          <i className="fas fa-chart-line"></i> Optimization: {optimizationScore}/100
+        <span
+          id="auditScoreBadge"
+          className="tracker-chip"
+          title="Computed from real teacher and room clashes by clock time, plus teachers over 20 periods a week. It is an audit, not a generated score."
+        >
+          <i className="fas fa-clipboard-check" aria-hidden="true"></i> Audit score {auditScore}
+          /100
+          {typeof clashCount === 'number'
+            ? ` · ${clashCount} clash${clashCount === 1 ? '' : 'es'}`
+            : ''}
+          {typeof overloadCount === 'number' && overloadCount > 0
+            ? ` · ${overloadCount} overload${overloadCount === 1 ? '' : 's'}`
+            : ''}
         </span>
         <span className="tracker-chip">
-          <i className="fas fa-database"></i> Database Active
+          <i className="fas fa-save" aria-hidden="true"></i> Saved in this browser only
         </span>
       </div>
 
-      {/* Progress bar (3px bottom strip) */}
-      <div className="tracker-progress-bar">
+      <div
+        className="tracker-progress-bar"
+        role="progressbar"
+        aria-label="Current period progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progressPct)}
+        aria-valuetext={progressText}
+      >
         <div
           id="trackerProgressFill"
           className="tracker-progress-fill"
