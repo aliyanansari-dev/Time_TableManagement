@@ -1,4 +1,1 @@
-{
-  "name": "DAE CIT Department - Academic Operations Platform",
-  "description": "Enterprise Academic Operations Platform for DAE CIT Department at Government College of Technology (GCT) Bhakkar, featuring live timetable tracking, attendance management, lab scheduling, faculty substitutions, and academic reports."
-}
+{"description":"Timetable viewer for the DAE CIT Department at Government College of Technology (GCT) Bhakkar, with live period tracking, faculty/lab views, local demo staff tools, and calendar/CSV export. Data is stored only in the browser.","name":"DAE CIT Timetable - GCT Bhakkar"}
