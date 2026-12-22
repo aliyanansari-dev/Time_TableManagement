@@ -6,7 +6,7 @@ export const INITIAL_DATA: Dataset = {
     department: "Computer Information Technology (CIT)",
     program: "Diploma of Associate Engineer (DAE)",
     session: "Self Finance (2026-27)",
-    shift: "Afternoon Shift (12:10 PM - 05:20 PM)",
+    shift: "Afternoon Shift (1st Year 11:30 AM - 05:20 PM, 2nd/3rd Year 12:10 PM - 06:00 PM)",
     wef: "14-09-26",
     signatories: {
       incharge: "Time Table Incharge",
@@ -41,7 +41,7 @@ export const INITIAL_DATA: Dataset = {
     { num: 8, label: "8th Lec", time: "17:20 - 18:00", start: "17:20", end: "18:00" }
   ],
 
-  // 1st Year periods — starts 40 min earlier at 11:30 AM (8 lectures before and after break)
+  // 1st Year periods - starts 40 min earlier at 11:30 AM (8 lectures before and after break)
   periods_1st: [
     { num: 1, label: "1st Lec", time: "11:30 - 12:10", start: "11:30", end: "12:10" },
     { num: 2, label: "2nd Lec", time: "12:10 - 12:50", start: "12:10", end: "12:50" },
@@ -56,7 +56,7 @@ export const INITIAL_DATA: Dataset = {
 
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 
-  version: "2026-27-v7",
+  version: "2026-27-v9",
 
   years: [
     { id: "1st", title: "1st Year CIT", code: "26-CIT", badgeColor: "blue" },
@@ -69,7 +69,7 @@ export const INITIAL_DATA: Dataset = {
     { id: "t2", name: "Ijaz Ahmad", designation: "Instructor CIT" },
     { id: "t3", name: "Rao M. Haziq", designation: "Instructor CIT" },
     { id: "t4", name: "Mr. Ehsan", designation: "Instructor CIT" },
-    { id: "t5", name: "Muhammad Hasnain", designation: "Instructor CIT/Electronics" },
+    { id: "t5", name: "Tanvir Saqib", designation: "Instructor CIT/Electronics" },
     { id: "t6", name: "Zohaib Hassan", designation: "Lecturer Chemistry" },
     { id: "t7", name: "Shah Hussain", designation: "Lecturer Physics" },
     { id: "t8", name: "Joun Abbas", designation: "Lecturer English" },
@@ -83,7 +83,7 @@ export const INITIAL_DATA: Dataset = {
   rooms: [
     "Computer Lab-1",
     "Software Lab",
-    "Autocad Lab",
+    "AutoCAD Lab",
     "Applied Electronics Lab",
     "Basic Electrical Lab",
     "Basic Electronics Lab",
@@ -101,8 +101,8 @@ export const INITIAL_DATA: Dataset = {
       { period: 2, subject: "CIT-114(P)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 3, subject: "CH-132(T,P)", teacher: "Zohaib Hassan", room: "Chemistry Lab" },
       { period: 4, subject: "CH-132(T,P)", teacher: "Zohaib Hassan", room: "Chemistry Lab" },
-      { period: 5, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
-      { period: 6, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
+      { period: 5, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
+      { period: 6, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
       { period: 7, subject: "Eng-112", teacher: "Joun Abbas", room: "Room-6" },
       { period: 8, subject: "Math-123", teacher: "Khuram Shahzad", room: "Room-6" }
     ],
@@ -120,11 +120,11 @@ export const INITIAL_DATA: Dataset = {
 
     Wednesday: [
       { period: 1, subject: "CIT-114(T)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
-      { period: 2, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Applied Electronics Lab" },
-      { period: 3, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Applied Electronics Lab" },
+      { period: 2, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Applied Electronics Lab" },
+      { period: 3, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Applied Electronics Lab" },
       { period: 4, subject: "Eng-112", teacher: "Joun Abbas", room: "Room-6" },
-      { period: 5, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
-      { period: 6, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
+      { period: 5, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
+      { period: 6, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
       { period: 7, subject: "Math-123", teacher: "Khuram Shahzad", room: "Room-6" },
       { period: 8, subject: "Gen-111", teacher: "Inyat Ali Khan", room: "Room-6" }
     ],
@@ -133,28 +133,28 @@ export const INITIAL_DATA: Dataset = {
       { period: 1, subject: "CIT-114(P)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 2, subject: "CIT-114(P)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 3, subject: "Eng-112", teacher: "Joun Abbas", room: "Room-6" },
-      { period: 4, subject: "CIT-124(T)", teacher: "Muhammad Hasnain", room: "Room-6" },
-      { period: 5, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Room-6" },
+      { period: 4, subject: "CIT-124(T)", teacher: "Tanvir Saqib", room: "Room-6" },
+      { period: 5, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Room-6" },
       { period: 6, subject: "Math-123", teacher: "Khuram Shahzad", room: "Room-6" },
-      { period: 7, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
-      { period: 8, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" }
+      { period: 7, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
+      { period: 8, subject: "CIT-103(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" }
     ],
 
     Friday: [
       { period: 1, subject: "CIT-114(T)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 2, subject: "Career Counseling", teacher: "Umair Khalil", room: "Multipurpose Hall" },
-      { period: 3, subject: "CIT-124(T)", teacher: "Muhammad Hasnain", room: "Room-6" },
-      { period: 4, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Room-6" },
+      { period: 3, subject: "CIT-124(T)", teacher: "Tanvir Saqib", room: "Room-6" },
+      { period: 4, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Room-6" },
       { period: 5, subject: "Math-123", teacher: "Khuram Shahzad", room: "Room-6" },
-      { period: 6, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
-      { period: 7, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" },
-      { period: 8, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "Autocad Lab" }
+      { period: 6, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
+      { period: 7, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" },
+      { period: 8, subject: "CIT-141(P)", teacher: "Ijaz Ahmad", room: "AutoCAD Lab" }
     ],
 
     Saturday: [
       { period: 1, subject: "TTQ-111", teacher: "Mohib Mahdi", room: "Room-6" },
-      { period: 2, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Applied Electronics Lab" },
-      { period: 3, subject: "CIT-124(P)", teacher: "Muhammad Hasnain", room: "Applied Electronics Lab" },
+      { period: 2, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Applied Electronics Lab" },
+      { period: 3, subject: "CIT-124(P)", teacher: "Tanvir Saqib", room: "Applied Electronics Lab" },
       { period: 4, subject: "Eng-112", teacher: "Joun Abbas", room: "Room-6" },
       { period: 5, subject: "Phy-132(P)", teacher: "Shah Hussain", room: "Physics Lab" },
       { period: 6, subject: "Phy-132(P)", teacher: "Shah Hussain", room: "Physics Lab" },
@@ -180,7 +180,7 @@ export const INITIAL_DATA: Dataset = {
       { period: 3, subject: "CIT-204(T,P)", teacher: "Rao M. Haziq", room: "Computer Lab-1" },
       { period: 4, subject: "CIT-293(P)", teacher: "Mr. Ehsan", room: "Software Lab" },
       { period: 5, subject: "CIT-293(P)", teacher: "Mr. Ehsan", room: "Software Lab" },
-      { period: 6, subject: "CIT-273 (T)", teacher: "Muhammad Hasnain", room: "Software Lab" },
+      { period: 6, subject: "CIT-273 (T)", teacher: "Tanvir Saqib", room: "Software Lab" },
       { period: 7, subject: "Math-223", teacher: "Khuram Shahzad", room: "Room-6" }
     ],
 
@@ -188,8 +188,8 @@ export const INITIAL_DATA: Dataset = {
       { period: 1, subject: "CIT-283(P)", teacher: "Ijaz Ahmad", room: "Software Lab" },
       { period: 2, subject: "CIT-203 (T,P)", teacher: "Mr. Ehsan", room: "Software Lab" },
       { period: 3, subject: "CIT-203 (T,P)", teacher: "Mr. Ehsan", room: "Software Lab" },
-      { period: 4, subject: "CIT-273 (T,P)", teacher: "Muhammad Hasnain", room: "Software Lab" },
-      { period: 5, subject: "CIT-273 (T,P)", teacher: "Muhammad Hasnain", room: "Software Lab" },
+      { period: 4, subject: "CIT-273 (T,P)", teacher: "Tanvir Saqib", room: "Software Lab" },
+      { period: 5, subject: "CIT-273 (T,P)", teacher: "Tanvir Saqib", room: "Software Lab" },
       { period: 6, subject: "Gen-211", teacher: "Inyat Ali Khan", room: "Software Lab" },
       { period: 7, subject: "Math-223", teacher: "Khuram Shahzad", room: "Software Lab" }
     ],
@@ -221,15 +221,15 @@ export const INITIAL_DATA: Dataset = {
       { period: 3, subject: "CIT-293(P)", teacher: "Mr. Ehsan", room: "Software Lab" },
       { period: 4, subject: "CIT-222(P)", teacher: "Ijaz Ahmad", room: "Software Lab" },
       { period: 5, subject: "CIT-222(P)", teacher: "Ijaz Ahmad", room: "Software Lab" },
-      { period: 6, subject: "CIT-273 (P)", teacher: "Muhammad Hasnain", room: "Basic Electrical Lab" },
-      { period: 7, subject: "CIT-273 (P)", teacher: "Muhammad Hasnain", room: "Basic Electrical Lab" }
+      { period: 6, subject: "CIT-273 (P)", teacher: "Tanvir Saqib", room: "Basic Electrical Lab" },
+      { period: 7, subject: "CIT-273 (P)", teacher: "Tanvir Saqib", room: "Basic Electrical Lab" }
     ]
   },
 
   // ===================== 3rd Year Timetable (24-CIT) =====================
   timetable_3rd: {
     Monday: [
-      { period: 1, subject: "CIT-343(T)", teacher: "Muhammad Hasnain", room: "Room-6" },
+      { period: 1, subject: "CIT-343(T)", teacher: "Tanvir Saqib", room: "Room-6" },
       { period: 2, subject: "CIT-312 (T,P)", teacher: "Mahmood-Ul-Hassan", room: "Software Lab" },
       { period: 3, subject: "CIT-312 (T,P)", teacher: "Mahmood-Ul-Hassan", room: "Software Lab" },
       { period: 4, subject: "Gen-311", teacher: "Inyat Ali Khan", room: "Room-6" },
@@ -259,8 +259,8 @@ export const INITIAL_DATA: Dataset = {
     ],
 
     Thursday: [
-      { period: 1, subject: "CIT-343(T,P)", teacher: "Muhammad Hasnain", room: "Room-6/Software Lab" },
-      { period: 2, subject: "CIT-343(T,P)", teacher: "Muhammad Hasnain", room: "Room-6/Software Lab" },
+      { period: 1, subject: "CIT-343(T,P)", teacher: "Tanvir Saqib", room: "Room-6/Software Lab" },
+      { period: 2, subject: "CIT-343(T,P)", teacher: "Tanvir Saqib", room: "Room-6/Software Lab" },
       { period: 3, subject: "CIT-314 (T)", teacher: "Mahmood-Ul-Hassan", room: "Software Lab" },
       { period: 4, subject: "CIT-314 (P)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 5, subject: "CIT-314 (P)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
@@ -275,8 +275,8 @@ export const INITIAL_DATA: Dataset = {
       { period: 4, subject: "CIT-314 (T)", teacher: "Mahmood-Ul-Hassan", room: "Computer Lab-1" },
       { period: 5, subject: "CIT-313 (P)", teacher: "Mr. Ehsan", room: "Computer Lab-1" },
       { period: 6, subject: "CIT-313 (P)", teacher: "Mr. Ehsan", room: "Computer Lab-1" },
-      { period: 7, subject: "CIT-343(T,P)", teacher: "Muhammad Hasnain", room: "Basic Electronics Lab" },
-      { period: 8, subject: "CIT-343(T,P)", teacher: "Muhammad Hasnain", room: "Basic Electronics Lab" }
+      { period: 7, subject: "CIT-343(T,P)", teacher: "Tanvir Saqib", room: "Basic Electronics Lab" },
+      { period: 8, subject: "CIT-343(T,P)", teacher: "Tanvir Saqib", room: "Basic Electronics Lab" }
     ],
 
     Saturday: [
@@ -293,13 +293,13 @@ export const INITIAL_DATA: Dataset = {
   announcements: [
     {
       id: "ann-1",
-      title: "Afternoon Shift Self Finance Timetable Active (12:10 PM - 05:20 PM)",
+      title: "Afternoon Shift Self Finance Timetable Active",
       date: "2026-09-01",
       author: "HOD CIT",
       category: "Important",
       pinned: true,
       content:
-        "All CIT students are notified that classes run in Afternoon Shift from 12:10 PM to 05:20 PM with Break/Prayer at 02:30 PM."
+        "All CIT students are notified that Afternoon Shift classes run 11:30 AM to 05:20 PM for 1st Year and 12:10 PM to 06:00 PM for 2nd and 3rd Year. Break/Prayer is 02:10 PM to 02:40 PM (Friday Jumma break 01:10 PM to 02:00 PM)."
     },
     {
       id: "ann-2",
