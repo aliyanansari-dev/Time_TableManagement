@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { CurrentUser, Dataset, TimetableSlot, ToastMessage, WeeklyTimetable } from './types';
+import { CurrentUser, Dataset, TimetableSlot, ToastMessage } from './types';
 import { INITIAL_DATA } from './data/initialData';
-import { schedulingService } from './services/schedulingService';
+import { getPeriods, schedulingService, timetableFor } from './services/schedulingService';
 import { exportService } from './services/exportService';
 import { AuthGateway } from './components/AuthGateway';
 import { DeptHeader } from './components/DeptHeader';
@@ -16,46 +16,63 @@ import { SlotModal } from './components/SlotModal';
 import { NoticeModal } from './components/NoticeModal';
 import { QrModal } from './components/QrModal';
 import { ToastContainer } from './components/Toast';
+import { isStaffUser } from './components/shared';
 
-export const App: React.FC = () => {
-  // Theme state
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return (localStorage.getItem('gct_cit_theme') as 'light' | 'dark') || 'light';
-  });
+type View = 'timetable' | 'teachers' | 'rooms' | 'notices' | 'dashboard';
 
-  // Current authenticated user state
-  const [currentUser, setCurrentUser] = useState<CurrentUser>(() => {
-    const saved = localStorage.getItem('gct_cit_user');
+function loadSavedUser(): CurrentUser {
+  const saved = localStorage.getItem('gct_cit_user');
+  if (!saved) return null;
+  try {
+    const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed.name === 'string' && typeof parsed.role === 'string') {
+      return parsed as CurrentUser;
+    }
+  } catch {
+    // Corrupt local profile: fall through and clear it below.
+  }
+  localStorage.removeItem('gct_cit_user');
+  return null;
+}
+
+function loadDataset(): Dataset {
+  const expectedVer = INITIAL_DATA.version;
+  const savedVer = localStorage.getItem('gct_cit_timetable_version');
+  if (savedVer === expectedVer) {
+    const saved = localStorage.getItem('gct_cit_timetable_db');
     if (saved) {
       try {
-        return JSON.parse(saved);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
-
-  // Timetable database state
-  const [dataset, setDataset] = useState<Dataset>(() => {
-    const expectedVer = INITIAL_DATA.version || "2026-27-v7";
-    const savedVer = localStorage.getItem('gct_cit_timetable_version');
-    if (savedVer === expectedVer) {
-      const saved = localStorage.getItem('gct_cit_timetable_db');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error("Failed to parse cached dataset", e);
+        const parsed = JSON.parse(saved);
+        if (
+          parsed &&
+          parsed.institution &&
+          parsed.timetable_1st &&
+          parsed.timetable_2nd &&
+          parsed.timetable_3rd &&
+          Array.isArray(parsed.announcements)
+        ) {
+          return parsed as Dataset;
         }
+      } catch (e) {
+        console.error('Failed to parse cached dataset', e);
       }
     }
-    localStorage.setItem('gct_cit_timetable_version', expectedVer);
-    localStorage.setItem('gct_cit_timetable_db', JSON.stringify(INITIAL_DATA));
-    return INITIAL_DATA;
+  }
+  // Dataset version changed (or first visit): start from the official data.
+  localStorage.setItem('gct_cit_timetable_version', expectedVer);
+  localStorage.setItem('gct_cit_timetable_db', JSON.stringify(INITIAL_DATA));
+  return INITIAL_DATA;
+}
+
+export const App: React.FC = () => {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    return localStorage.getItem('gct_cit_theme') === 'dark' ? 'dark' : 'light';
   });
 
-  // UI state
+  // Current local profile (student format check or staff demo; not verified identity)
+  const [currentUser, setCurrentUser] = useState<CurrentUser>(loadSavedUser);
+  const [dataset, setDataset] = useState<Dataset>(loadDataset);
+
   const [activeYear, setActiveYear] = useState<string>(() => {
     if (currentUser && 'year' in currentUser && currentUser.year) {
       return currentUser.year;
@@ -63,11 +80,10 @@ export const App: React.FC = () => {
     return '1st';
   });
 
-  const [activeView, setActiveView] = useState<'timetable' | 'teachers' | 'rooms' | 'notices' | 'dashboard'>('timetable');
+  const [activeView, setActiveView] = useState<View>('timetable');
   const [searchQuery, setSearchQuery] = useState('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Modals state
   const [slotModal, setSlotModal] = useState<{
     isOpen: boolean;
     day: string;
@@ -82,20 +98,16 @@ export const App: React.FC = () => {
   const [isNoticeModalOpen, setIsNoticeModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
-  // Sync theme with body class
   useEffect(() => {
-    if (theme === 'dark') {
-      document.body.classList.add('dark-theme');
-    } else {
-      document.body.classList.remove('dark-theme');
-    }
+    document.body.classList.toggle('dark-theme', theme === 'dark');
     localStorage.setItem('gct_cit_theme', theme);
   }, [theme]);
 
-  // Persist dataset
+  // Persist dataset in this browser only, keeping the version marker in step.
   const saveDataset = (newDataset: Dataset) => {
     setDataset(newDataset);
     localStorage.setItem('gct_cit_timetable_db', JSON.stringify(newDataset));
+    localStorage.setItem('gct_cit_timetable_version', newDataset.version);
   };
 
   const showToast = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
@@ -109,7 +121,7 @@ export const App: React.FC = () => {
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} Mode`, 'info');
+    showToast(`Switched to ${next} theme.`, 'info');
   };
 
   const handleLoginSuccess = (user: CurrentUser, detectedYear?: string) => {
@@ -118,96 +130,64 @@ export const App: React.FC = () => {
     if (detectedYear) {
       setActiveYear(detectedYear);
     }
-    showToast(`Welcome ${user?.name}! Platform authenticated.`, 'success');
+    if (!isStaffUser(user)) {
+      setActiveView('timetable');
+    }
+    showToast(`Welcome ${user?.name}. Edits are saved only in this browser.`, 'success');
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     localStorage.removeItem('gct_cit_user');
     setActiveView('timetable');
-    showToast('Logged out session successfully.', 'info');
+    setSearchQuery('');
+    showToast('Local profile cleared.', 'info');
   };
 
   const handleExportCalendarIcs = () => {
-    const ttKey = `timetable_${activeYear}` as keyof Dataset;
-    const tt = (dataset[ttKey] as WeeklyTimetable) || {};
-
-    const getPeriodsForContext = (year: string, day: string) => {
-      if (day === 'Friday' && dataset.fridayPeriods) return dataset.fridayPeriods;
-      if (year === '1st' && dataset.periods_1st) return dataset.periods_1st;
-      return dataset.periods;
-    };
-
-    const icsContent = exportService.generateIcsFeed(activeYear, tt, getPeriodsForContext);
+    const icsContent = exportService.generateIcsFeed(
+      activeYear,
+      timetableFor(dataset, activeYear),
+      (year, day) => getPeriods(dataset, year, day)
+    );
     exportService.downloadFile(
       icsContent,
       `GCT_Bhakkar_CIT_${activeYear}_Year_Schedule.ics`,
       'text/calendar;charset=utf-8'
     );
-    showToast(`Exported calendar (.ics) for ${activeYear.toUpperCase()} Year CIT!`, 'success');
+    showToast(`Exported calendar (.ics) for ${activeYear} Year CIT.`, 'success');
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const audit = useMemo(() => schedulingService.auditTimetable(dataset), [dataset]);
 
-  const optimizationScore = useMemo(() => {
-    return schedulingService.calculateOptimizationScore(dataset);
-  }, [dataset]);
-
-  // Slot modal handlers
   const handleSlotClick = (day: string, period: number, existing?: TimetableSlot) => {
-    const isStaff =
-      currentUser &&
-      (currentUser.role === 'admin' ||
-        currentUser.role === 'hod' ||
-        currentUser.role === 'faculty' ||
-        currentUser.role === 'teacher');
-
-    if (!isStaff) return;
-
-    setSlotModal({
-      isOpen: true,
-      day,
-      period,
-      existingSlot: existing
-    });
+    if (!isStaffUser(currentUser)) return;
+    setSlotModal({ isOpen: true, day, period, existingSlot: existing });
   };
 
   const handleSaveSlot = (day: string, period: number, subject: string, teacher: string, room: string) => {
     const ttKey = `timetable_${activeYear}` as keyof Dataset;
-    const currentTt = { ...((dataset[ttKey] as WeeklyTimetable) || {}) };
+    const currentTt = { ...timetableFor(dataset, activeYear) };
     const daySlots = [...(currentTt[day] || [])].filter((s) => s.period !== period);
-
     daySlots.push({ period, subject, teacher, room });
+    daySlots.sort((a, b) => a.period - b.period);
     currentTt[day] = daySlots;
-
-    const updated = {
-      ...dataset,
-      [ttKey]: currentTt
-    };
-
-    saveDataset(updated);
+    saveDataset({ ...dataset, [ttKey]: currentTt });
     setSlotModal({ isOpen: false, day: 'Monday', period: 1 });
-    showToast('Timetable period slot updated successfully!', 'success');
+    showToast('Slot saved in this browser only.', 'success');
   };
 
   const handleDeleteSlot = (day: string, period: number) => {
     const ttKey = `timetable_${activeYear}` as keyof Dataset;
-    const currentTt = { ...((dataset[ttKey] as WeeklyTimetable) || {}) };
+    const currentTt = { ...timetableFor(dataset, activeYear) };
     if (currentTt[day]) {
       currentTt[day] = currentTt[day].filter((s) => s.period !== period);
-      const updated = {
-        ...dataset,
-        [ttKey]: currentTt
-      };
-      saveDataset(updated);
+      saveDataset({ ...dataset, [ttKey]: currentTt });
     }
     setSlotModal({ isOpen: false, day: 'Monday', period: 1 });
-    showToast('Slot removed from schedule.', 'info');
+    showToast("Slot removed from this browser's copy.", 'info');
   };
 
-  // Notice handlers
   const handleAddNotice = (title: string, content: string, category: string, author: string) => {
     const newNotice = {
       id: 'ann-' + Date.now(),
@@ -215,92 +195,90 @@ export const App: React.FC = () => {
       content,
       category,
       date: new Date().toISOString().split('T')[0],
-      author
+      author,
+      pinned: false
     };
-
-    const updated = {
+    saveDataset({
       ...dataset,
       announcements: [newNotice, ...dataset.announcements]
-    };
-
-    saveDataset(updated);
-    showToast('Department notice published successfully!', 'success');
+    });
+    showToast('Notice saved in this browser only. It is not shared with students yet.', 'success');
   };
 
-  // Generator & Reset handlers
-  const handleRunGenerator = () => {
-    showToast('Running automated constraint-satisfaction schedule generator...', 'info');
-    setTimeout(() => {
-      const res = schedulingService.generateAutomatedTimetable(dataset.teachers, dataset.rooms, dataset);
-      saveDataset(res.generatedSchedule);
-      showToast('Draft schedule generated! Optimization Score: 94/100.', 'success');
-    }, 1000);
+  // Audit and reset. The audit reports real clashes; it does not generate
+  // or change the timetable. Reset is confirmed in the dashboard first.
+  const handleRunAudit = () => {
+    const res = schedulingService.auditTimetable(dataset);
+    showToast(
+      res.totalClashes === 0 && res.overloads.length === 0
+        ? `Audit complete: no teacher or room clashes and no overloads. Audit score ${res.score}/100.`
+        : `Audit complete: ${res.teacherClashes.length} teacher clash(es), ${res.roomClashes.length} room clash(es), ${res.overloads.length} overloaded teacher(s). Audit score ${res.score}/100.`,
+      res.totalClashes === 0 && res.overloads.length === 0 ? 'success' : 'error'
+    );
   };
 
   const handleResetSchedule = () => {
     saveDataset(INITIAL_DATA);
-    showToast('Reset schedule to official revision w.e.f 14-09-26.', 'success');
+    showToast(
+      `This browser's copy reset to the official schedule (w.e.f ${INITIAL_DATA.institution.wef}).`,
+      'success'
+    );
+  };
+
+  const handleSelectView = (view: View) => {
+    if (view === 'dashboard' && !isStaffUser(currentUser)) {
+      showToast('Staff demo access required for the dashboard.', 'error');
+      return;
+    }
+    setActiveView(view);
   };
 
   return (
     <div className="min-h-screen">
-      {/* MANDATORY FULL-SCREEN AUTHENTICATION GATEWAY */}
       <AuthGateway
         isOpen={!currentUser}
         onLoginSuccess={handleLoginSuccess}
         savedUser={currentUser}
+        institution={dataset.institution}
       />
 
-      {/* MAIN APPLICATION CONTAINER */}
       {currentUser && (
         <div id="appContainer">
-          {/* Top Header */}
+          <a href="#main-content" className="skip-link">
+            Skip to timetable content
+          </a>
           <DeptHeader
             currentUser={currentUser}
+            institution={dataset.institution}
+            activeYear={activeYear}
             theme={theme}
             onToggleTheme={toggleTheme}
             onExportIcs={handleExportCalendarIcs}
-            onPrint={handlePrint}
+            onPrint={() => window.print()}
             onLogout={handleLogout}
           />
 
-          {/* Main Content Wrapper */}
-          <main className="main-wrapper">
-            {/* Live Active Period Tracker Banner */}
+          <main id="main-content" className="main-wrapper" tabIndex={-1}>
             <LiveTrackerBanner
               dataset={dataset}
               activeYear={activeYear}
-              optimizationScore={optimizationScore}
+              auditScore={audit.score}
+              clashCount={audit.totalClashes}
+              overloadCount={audit.overloads.length}
             />
 
-            {/* Controls Bar */}
             <ControlsBar
               activeYear={activeYear}
-              onSelectYear={(y) => setActiveYear(y)}
+              onSelectYear={setActiveYear}
               activeView={activeView}
-              onSelectView={(v) => {
-                if (v === 'dashboard') {
-                  const isStaff =
-                    currentUser &&
-                    (currentUser.role === 'admin' ||
-                      currentUser.role === 'hod' ||
-                      currentUser.role === 'faculty' ||
-                      currentUser.role === 'teacher');
-                  if (!isStaff) {
-                    showToast('Access Denied: HOD / Faculty authorization required.', 'error');
-                    return;
-                  }
-                }
-                setActiveView(v);
-              }}
+              onSelectView={handleSelectView}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               currentUser={currentUser}
             />
 
-            {/* View Switching */}
             {activeView === 'timetable' && (
-              <section id="timetableSection">
+              <section id="timetableSection" aria-label={`${activeYear} Year timetable`}>
                 <TimetableGrid
                   dataset={dataset}
                   activeYear={activeYear}
@@ -312,7 +290,6 @@ export const App: React.FC = () => {
             )}
 
             {activeView === 'teachers' && <FacultyWorkload dataset={dataset} />}
-
             {activeView === 'rooms' && <LabUsage dataset={dataset} />}
 
             {activeView === 'notices' && (
@@ -323,33 +300,35 @@ export const App: React.FC = () => {
               />
             )}
 
-            {activeView === 'dashboard' && (
+            {activeView === 'dashboard' && isStaffUser(currentUser) && (
               <HodDashboard
                 dataset={dataset}
-                onRunGenerator={handleRunGenerator}
+                onRunAudit={handleRunAudit}
+                audit={audit}
+                activeYear={activeYear}
                 onOpenQrModal={() => setIsQrModalOpen(true)}
+                onExportIcs={handleExportCalendarIcs}
                 onResetSchedule={handleResetSchedule}
                 onShowToast={showToast}
               />
             )}
           </main>
 
-          {/* Footer */}
           <footer>
             <p>
-              &copy; 2026 Government College of Technology (GCT), Bhakkar &bull; Department of Computer Information Technology (CIT)
+              &copy; 2026 Government College of Technology (GCT), Bhakkar &bull; Department of
+              Computer Information Technology (CIT)
             </p>
             <div className="footer-dev-credit">
-              <i className="fas fa-code-branch" style={{ color: 'var(--secondary-light)', marginRight: '0.4rem' }}></i>
+              <i className="fas fa-code-branch" aria-hidden="true"></i>
               <span>
-                Designed & Developed by <strong>Aliyan Ansari</strong> (DAE CIT 3rd Year Student)
+                Designed and developed by <strong>Aliyan Ansari</strong> (DAE CIT 3rd Year Student)
               </span>
             </div>
           </footer>
         </div>
       )}
 
-      {/* Edit Slot Modal */}
       <SlotModal
         isOpen={slotModal.isOpen}
         day={slotModal.day}
@@ -363,7 +342,6 @@ export const App: React.FC = () => {
         onShowToast={showToast}
       />
 
-      {/* Post Notice Modal */}
       <NoticeModal
         isOpen={isNoticeModalOpen}
         currentUser={currentUser}
@@ -371,15 +349,14 @@ export const App: React.FC = () => {
         onAddNotice={handleAddNotice}
       />
 
-      {/* QR Code Modal */}
       <QrModal
         isOpen={isQrModalOpen}
+        dataset={dataset}
         activeYear={activeYear}
         onClose={() => setIsQrModalOpen(false)}
         onShowToast={showToast}
       />
 
-      {/* Toast Notifications */}
       <ToastContainer toasts={toasts} />
     </div>
   );
