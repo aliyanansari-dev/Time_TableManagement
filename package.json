@@ -1,23 +1,28 @@
 {
-  "name": "gct-cit-academic-platform",
+  "name": "gct-cit-timetable",
   "version": "3.0.0",
-  "description": "Enterprise Academic Operations Platform - GCT Bhakkar DAE CIT Department",
+  "description": "DAE CIT timetable viewer for GCT Bhakkar (React + TypeScript + Vite, localStorage only)",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "build": "tsc && vite build && cp -r dist/assets .",
-    "preview": "vite preview --port 3000"
+    "build": "tsc && vite build",
+    "preview": "vite preview --port 3000",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "^5.1.2"
   }
 }
