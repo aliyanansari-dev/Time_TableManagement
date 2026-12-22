@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { CurrentUser } from '../types';
+import { CurrentUser, InstitutionInfo } from '../types';
+import { isStaffUser, karachiNow } from './shared';
 
 interface DeptHeaderProps {
   currentUser: CurrentUser;
+  institution: InstitutionInfo;
+  activeYear: string;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onExportIcs: () => void;
@@ -12,6 +15,8 @@ interface DeptHeaderProps {
 
 export const DeptHeader: React.FC<DeptHeaderProps> = ({
   currentUser,
+  institution,
+  activeYear,
   theme,
   onToggleTheme,
   onExportIcs,
@@ -21,93 +26,104 @@ export const DeptHeader: React.FC<DeptHeaderProps> = ({
   const [clockText, setClockText] = useState('--:--:-- PKT');
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      try {
-        const karachiDate = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-        setClockText(
-          karachiDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PKT'
-        );
-      } catch (e) {
-        setClockText(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PKT');
-      }
-    };
-
+    const updateTime = () => setClockText(karachiNow().timeLabel);
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
   }, []);
 
+  const staff = isStaffUser(currentUser);
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+
   return (
     <header className="dept-header">
       <div className="header-container">
         <div className="brand-info">
-          <div className="dept-logo">
+          <div className="dept-logo" aria-hidden="true">
             <i className="fas fa-graduation-cap"></i>
           </div>
           <div className="brand-titles">
-            <h1>GOVERNMENT COLLEGE OF TECHNOLOGY, BHAKKAR</h1>
+            <h1>{institution.college}</h1>
             <p>
-              <i className="fas fa-laptop-code"></i> Department of Computer Information Technology (CIT) &bull; DAE Platform
+              <i className="fas fa-laptop-code" aria-hidden="true"></i> {institution.department}{' '}
+              &bull; {institution.program} Timetable
+            </p>
+            <p className="header-meta-line">
+              Session {institution.session} &bull; {institution.shift} &bull; w.e.f{' '}
+              {institution.wef}
             </p>
           </div>
         </div>
 
         <div className="header-actions">
-          <div id="liveClock" className="live-clock-pill">
+          <div
+            id="liveClock"
+            className="live-clock-pill"
+            role="timer"
+            aria-label={`Current time in Pakistan: ${clockText}`}
+            title="Current time in Pakistan (Asia/Karachi)"
+          >
             {clockText}
           </div>
 
           {currentUser && (
             <div id="userPill" className="user-pill">
-              <i className="fas fa-user-circle"></i>
+              <i className="fas fa-user-circle" aria-hidden="true"></i>
               <span>
-                {currentUser.name} (
-                {'rollNo' in currentUser ? currentUser.rollNo : currentUser.role.toUpperCase()}
-                )
+                {currentUser.name}
+                {'rollNo' in currentUser
+                  ? ` (${currentUser.rollNo}, ${currentUser.year} Year)`
+                  : ` (${currentUser.role.toUpperCase()})`}
               </span>
-              <span className={`role-badge ${currentUser.role}`}>{currentUser.role}</span>
+              <span className={`role-badge ${currentUser.role}`}>
+                {staff ? 'Local demo' : 'Student'}
+              </span>
             </div>
           )}
 
           <button
             id="themeToggleBtn"
-            className="btn btn-outline-light"
-            title={`Toggle Theme (${theme === 'dark' ? 'Light' : 'Dark'})`}
-            aria-label="Toggle Theme"
+            type="button"
+            className="btn btn-outline-light btn-icon header-action-btn"
+            title={`Switch to ${nextTheme} theme`}
+            aria-label={`Switch to ${nextTheme} theme`}
+            aria-pressed={theme === 'dark'}
             onClick={onToggleTheme}
           >
-            <i className={theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'}></i>
+            <i className={theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'} aria-hidden="true"></i>
           </button>
 
           <button
             id="exportIcsBtn"
-            className="btn btn-outline-light"
-            title="Export Personal Calendar (.ics)"
-            aria-label="Export Personal Calendar (.ics)"
+            type="button"
+            className="btn btn-outline-light header-action-btn"
+            title={`Export ${activeYear} Year calendar file (.ics)`}
+            aria-label={`Export ${activeYear} Year timetable as a calendar file (.ics)`}
             onClick={onExportIcs}
           >
-            <i className="fas fa-calendar-plus"></i> Calendar (.ics)
+            <i className="fas fa-calendar-plus" aria-hidden="true"></i> Calendar (.ics)
           </button>
 
           <button
             id="printBtn"
-            className="btn btn-outline-light"
-            title="Print Official Timetable Sheet"
-            aria-label="Print Official Timetable Sheet"
+            type="button"
+            className="btn btn-outline-light header-action-btn"
+            title="Print the official timetable sheet"
+            aria-label="Print the official timetable sheet"
             onClick={onPrint}
           >
-            <i className="fas fa-print"></i> Print PDF
+            <i className="fas fa-print" aria-hidden="true"></i> Print
           </button>
 
           <button
             id="logoutBtn"
-            className="btn btn-outline-light"
-            title="Logout Session"
-            aria-label="Logout Session"
+            type="button"
+            className="btn btn-outline-light header-action-btn"
+            title="Clear the local profile saved in this browser"
+            aria-label="Exit and clear the local profile saved in this browser"
             onClick={onLogout}
           >
-            <i className="fas fa-sign-out-alt"></i> Logout
+            <i className="fas fa-sign-out-alt" aria-hidden="true"></i> Exit
           </button>
         </div>
       </div>
