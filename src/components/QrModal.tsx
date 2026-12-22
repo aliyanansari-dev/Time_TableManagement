@@ -1,46 +1,77 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { Dataset } from '../types';
 import { attendanceService, QrData } from '../services/attendanceService';
+import { getPeriods, toMinutes } from '../services/schedulingService';
+import { ModalShell, karachiNow } from './shared';
 
 interface QrModalProps {
   isOpen: boolean;
   activeYear: string;
+  dataset: Dataset;
   onClose: () => void;
   onShowToast: (msg: string, type: 'info' | 'success' | 'error') => void;
 }
 
-export const QrModal: React.FC<QrModalProps> = ({
-  isOpen,
-  activeYear,
-  onClose,
-  onShowToast
-}) => {
+/** Current Karachi weekday and active period number for the year, if any. */
+function currentPeriod(dataset: Dataset, year: string): { day: string; period: number | null } {
+  const k = karachiNow();
+  const active = getPeriods(dataset, year, k.dayName).find((p) => {
+    const start = toMinutes(p.start);
+    const end = toMinutes(p.end);
+    return !p.isBreak && start !== null && end !== null && k.minutes >= start && k.minutes < end;
+  });
+  return { day: k.dayName, period: typeof active?.num === 'number' ? active.num : null };
+}
+
+export const QrModal: React.FC<QrModalProps> = ({ isOpen, activeYear, dataset, onClose, onShowToast }) => {
   const [qrData, setQrData] = useState<QrData | null>(null);
-  const [secondsRemaining, setSecondsRemaining] = useState(900); // 15 mins
+  const [qrImage, setQrImage] = useState<string>('');
+  const [qrError, setQrError] = useState(false);
+  const [secondsRemaining, setSecondsRemaining] = useState(900);
+
+  const rotate = useCallback(() => {
+    const { day, period } = currentPeriod(dataset, activeYear);
+    setQrData(attendanceService.generateDemoPasscode(activeYear, period, day));
+    setSecondsRemaining(900);
+  }, [dataset, activeYear]);
 
   useEffect(() => {
-    if (isOpen) {
-      const generated = attendanceService.generateQrCode(`slot-${activeYear}-${Date.now()}`, activeYear, 1);
-      setQrData(generated);
-      setSecondsRemaining(900);
-    }
-  }, [isOpen, activeYear]);
+    if (isOpen) rotate();
+  }, [isOpen, rotate]);
+
+  useEffect(() => {
+    if (!qrData) return;
+    let cancelled = false;
+    setQrError(false);
+    QRCode.toDataURL(qrData.payload, { width: 440, margin: 2 })
+      .then((url) => {
+        if (!cancelled) setQrImage(url);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setQrImage('');
+          setQrError(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [qrData]);
 
   useEffect(() => {
     if (!isOpen) return;
     const timer = setInterval(() => {
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
-          // auto-rotate QR code
-          const newQr = attendanceService.generateQrCode(`slot-${activeYear}-${Date.now()}`, activeYear, 1);
-          setQrData(newQr);
+          rotate();
           return 900;
         }
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
-  }, [isOpen, activeYear]);
+  }, [isOpen, rotate]);
 
   if (!isOpen) return null;
 
@@ -48,80 +79,90 @@ export const QrModal: React.FC<QrModalProps> = ({
   const seconds = secondsRemaining % 60;
   const timeFormatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 
-  const copyCode = () => {
-    if (qrData?.code) {
-      navigator.clipboard.writeText(qrData.code);
-      onShowToast('Passcode copied to clipboard!', 'success');
+  const copyCode = async () => {
+    if (!qrData?.code) return;
+    try {
+      await navigator.clipboard.writeText(qrData.code);
+      onShowToast('Demo passcode copied to clipboard.', 'success');
+    } catch {
+      onShowToast('Copy failed. Read the passcode from the screen instead.', 'error');
     }
   };
 
   return (
-    <div className="modal-overlay active">
-      <div className="modal-container" style={{ textAlign: 'center', maxWidth: '380px' }}>
-        <div className="modal-header">
-          <h2>
-            <i className="fas fa-qrcode" style={{ color: 'var(--secondary-light)', marginRight: '0.4rem' }}></i>
-            Attendance Check-in QR
-          </h2>
-          <button
-            type="button"
-            className="close-btn"
-            style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer' }}
-            onClick={onClose}
-          >
-            &times;
-          </button>
-        </div>
-
-        <div
-          style={{
-            padding: '1.5rem',
-            background: 'white',
-            borderRadius: '12px',
-            width: '220px',
-            margin: '0.5rem auto 1rem auto',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-          }}
-        >
-          <i className="fas fa-qrcode" style={{ fontSize: '130px', color: '#0f172a' }}></i>
-        </div>
-
-        <div style={{ marginBottom: '0.75rem' }}>
-          <span
-            style={{
-              background: 'var(--bg-muted)',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              fontFamily: 'monospace',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-            onClick={copyCode}
-            title="Click to copy passcode"
-          >
-            {qrData?.code} <i className="fas fa-copy" style={{ marginLeft: '4px', opacity: 0.7 }}></i>
-          </span>
-        </div>
-
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, margin: '0.5rem 0' }}>
-          Expires in <strong style={{ color: '#f59e0b' }}>{timeFormatted}</strong>. Students scan in app to verify attendance.
-        </p>
-
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="qr-modal-title"
+      describedBy="qr-modal-note"
+      containerClassName="qr-modal-container"
+    >
+      <div className="modal-header">
+        <h2 id="qr-modal-title">
+          <i className="fas fa-qrcode" aria-hidden="true"></i> Demo Passcode QR
+        </h2>
         <button
           type="button"
-          className="btn btn-secondary"
-          style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center' }}
-          onClick={() => {
-            const rotated = attendanceService.generateQrCode(`slot-${activeYear}-${Date.now()}`, activeYear, 1);
-            setQrData(rotated);
-            setSecondsRemaining(900);
-            onShowToast('Refreshed QR Code token with new 15-min validity!', 'info');
-          }}
+          className="close-btn"
+          aria-label="Close demo QR"
+          onClick={onClose}
         >
-          <i className="fas fa-sync"></i> Refresh QR Code Now
+          &times;
         </button>
       </div>
-    </div>
+
+      <div className="qr-image-frame">
+        {qrImage ? (
+          <img
+            src={qrImage}
+            alt={`QR code encoding demo passcode ${qrData?.code ?? ''}`}
+            width={188}
+            height={188}
+          />
+        ) : qrError ? (
+          <p className="qr-error-text" role="alert">
+            The QR image could not be generated. Use the passcode text below, or generate a new
+            passcode.
+          </p>
+        ) : (
+          <p className="qr-loading-text">Generating QR...</p>
+        )}
+      </div>
+
+      <div className="qr-code-row">
+        <button
+          type="button"
+          className="qr-code-button"
+          onClick={copyCode}
+          aria-label={`Copy demo passcode ${qrData?.code ?? ''} to clipboard`}
+          title="Copy passcode"
+        >
+          {qrData?.code} <i className="fas fa-copy" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p className="qr-period-line">
+        {qrData?.period
+          ? `${qrData.day}, Lec ${qrData.period} (${activeYear} Year). `
+          : `No class period is running right now (${qrData?.day ?? ''}, ${activeYear} Year). `}
+        New passcode in <strong>{timeFormatted}</strong>.
+      </p>
+      <p id="qr-modal-note" className="gateway-note gateway-note-warning">
+        Local demo only: this QR encodes the passcode above, but scanning it does not record or
+        verify attendance. That needs a server to issue and check codes.
+      </p>
+
+      <button
+        type="button"
+        className="btn btn-secondary qr-rotate-btn"
+        data-autofocus
+        onClick={() => {
+          rotate();
+          onShowToast('New demo passcode generated.', 'info');
+        }}
+      >
+        <i className="fas fa-sync" aria-hidden="true"></i> Generate new passcode
+      </button>
+    </ModalShell>
   );
 };
