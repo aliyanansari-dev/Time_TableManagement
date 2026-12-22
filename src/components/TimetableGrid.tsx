@@ -1,6 +1,7 @@
-import React from 'react';
-import { CurrentUser, Dataset, Period, TimetableSlot, WeeklyTimetable } from '../types';
-import { schedulingService } from '../services/schedulingService';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CurrentUser, Dataset, Period, TimetableSlot } from '../types';
+import { getPeriods, schedulingService, timetableFor, toMinutes } from '../services/schedulingService';
+import { formatClockTime, formatPeriodRange, isStaffUser, karachiNow } from './shared';
 
 interface TimetableGridProps {
   dataset: Dataset;
@@ -10,6 +11,20 @@ interface TimetableGridProps {
   onSlotClick: (day: string, period: number, existing?: TimetableSlot) => void;
 }
 
+function slotType(subject: string): { label: string; badgeClass: string; cardClass: string } {
+  const upper = subject.toUpperCase();
+  if (upper.includes('(T,P)') || upper.includes('(TP)') || upper.includes('(T+P)')) {
+    return { label: 'Theory + Practical', badgeClass: 'badge-tp', cardClass: 'type-tp' };
+  }
+  if (upper.includes('(P)')) {
+    return { label: 'Practical', badgeClass: 'badge-practical', cardClass: 'type-practical' };
+  }
+  if (upper.includes('(T)') || upper.includes('THEORY')) {
+    return { label: 'Theory', badgeClass: 'badge-theory', cardClass: 'type-theory' };
+  }
+  return { label: 'Lecture', badgeClass: 'badge-lecture', cardClass: 'type-lecture' };
+}
+
 export const TimetableGrid: React.FC<TimetableGridProps> = ({
   dataset,
   activeYear,
@@ -17,260 +32,273 @@ export const TimetableGrid: React.FC<TimetableGridProps> = ({
   currentUser,
   onSlotClick
 }) => {
-  const isStaff =
-    currentUser &&
-    (currentUser.role === 'admin' ||
-      currentUser.role === 'hod' ||
-      currentUser.role === 'faculty' ||
-      currentUser.role === 'teacher');
+  const staff = isStaffUser(currentUser);
 
-  // Karachi time helpers
-  const getKarachiInfo = () => {
-    const now = new Date();
-    let kDate = now;
-    try {
-      kDate = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-    } catch (e) {
-      // fallback
-    }
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const currentDay = dayNames[kDate.getDay()];
-    const currentMinutes = kDate.getHours() * 60 + kDate.getMinutes();
+  // Re-render every 20 seconds so the today column and the running period
+  // stay correct without a page reload.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setTick((t) => t + 1), 20000);
+    return () => clearInterval(interval);
+  }, []);
 
-    let activePeriods: Period[] = dataset.periods;
-    if (currentDay === 'Friday' && dataset.fridayPeriods) {
-      activePeriods = dataset.fridayPeriods;
-    } else if (activeYear === '1st' && dataset.periods_1st) {
-      activePeriods = dataset.periods_1st;
-    }
+  const k = karachiNow();
+  const todayPeriods = k.dayName === 'Sunday' ? [] : getPeriods(dataset, activeYear, k.dayName);
+  const activePeriodNum =
+    todayPeriods.find((p) => {
+      const start = toMinutes(p.start);
+      const end = toMinutes(p.end);
+      return start !== null && end !== null && k.minutes >= start && k.minutes < end;
+    })?.num ?? null;
 
-    let activePeriodNum: number | string | null = null;
-    activePeriods.forEach(p => {
-      if (p.start && p.end) {
-        const [sH, sM] = p.start.split(':').map(Number);
-        const [eH, eM] = p.end.split(':').map(Number);
-        if (currentMinutes >= sH * 60 + sM && currentMinutes < eH * 60 + eM) {
-          activePeriodNum = p.num;
+  const headerPeriods = getPeriods(dataset, activeYear, 'Monday');
+  const fridayPeriods = getPeriods(dataset, activeYear, 'Friday');
+  const fridayFirst = fridayPeriods[0];
+  const fridayBreak = fridayPeriods.find((p) => p.isBreak);
+  const timetableData = timetableFor(dataset, activeYear);
+
+  const query = searchQuery.trim().toLowerCase();
+  const matchCount = useMemo(() => {
+    if (!query) return null;
+    let count = 0;
+    for (const day of dataset.days) {
+      for (const slot of timetableData[day] || []) {
+        if (`${slot.subject} ${slot.teacher} ${slot.room}`.toLowerCase().includes(query)) {
+          count += 1;
         }
       }
-    });
-
-    return { currentDay, activePeriodNum };
-  };
-
-  const { currentDay, activePeriodNum } = getKarachiInfo();
-
-  const getPeriodsForDay = (day: string): Period[] => {
-    if (day === 'Friday' && dataset.fridayPeriods) {
-      return dataset.fridayPeriods;
     }
-    if (activeYear === '1st' && dataset.periods_1st) {
-      return dataset.periods_1st;
-    }
-    return dataset.periods;
-  };
+    return count;
+  }, [dataset.days, timetableData, query]);
 
-  const headerPeriods = getPeriodsForDay('Monday');
-  const ttKey = `timetable_${activeYear}` as keyof Dataset;
-  const timetableData = (dataset[ttKey] as WeeklyTimetable) || {};
+  const renderSlot = (
+    day: string,
+    period: Period,
+    slot: TimetableSlot,
+    isFriday: boolean,
+    index: number
+  ) => {
+    const isMatch =
+      !query ||
+      `${slot.subject} ${slot.teacher} ${slot.room}`.toLowerCase().includes(query);
+    const type = slotType(slot.subject);
+    const isLiveNow = day === k.dayName && period.num === activePeriodNum;
+    const conflictCheck = schedulingService.checkConflicts(
+      activeYear,
+      day,
+      Number(period.num),
+      slot.teacher,
+      slot.room,
+      dataset
+    );
+    const className = [
+      'slot-card',
+      type.cardClass,
+      isLiveNow ? 'live-active-slot' : '',
+      query ? (isMatch ? 'slot-match' : 'slot-dimmed') : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const content = (
+      <>
+        {isLiveNow && (
+          <span className="live-now-tag">
+            <i className="fas fa-satellite-dish" aria-hidden="true"></i> Now
+            <span className="visually-hidden"> (this class is running now)</span>
+          </span>
+        )}
+        {isFriday && (
+          <span className="slot-time-sub">
+            <i className="fas fa-clock" aria-hidden="true"></i> {formatPeriodRange(period)}
+          </span>
+        )}
+        <span className="slot-subject-row">
+          <span className="slot-subject">{slot.subject}</span>
+          <span className={`badge-type ${type.badgeClass}`}>{type.label}</span>
+        </span>
+        <span className="slot-teacher">
+          <i className="fas fa-user-tie" aria-hidden="true"></i> {slot.teacher}
+        </span>
+        <span className="slot-room">
+          <i className="fas fa-door-open" aria-hidden="true"></i> {slot.room}
+        </span>
+        {conflictCheck.hasConflict && (
+          <span className="conflict-badge" title={conflictCheck.conflicts.join('\n')}>
+            <i className="fas fa-exclamation-triangle" aria-hidden="true"></i> Clash
+            <span className="visually-hidden">: {conflictCheck.conflicts.join(' ')}</span>
+          </span>
+        )}
+      </>
+    );
+
+    if (staff) {
+      return (
+        <button
+          key={`${slot.subject}-${slot.teacher}-${index}`}
+          type="button"
+          className={`${className} slot-card-button`}
+          data-day={day}
+          data-period={period.num}
+          aria-label={`Edit ${day} ${period.label}, ${slot.subject} with ${slot.teacher} in ${slot.room}`}
+          onClick={() => onSlotClick(day, Number(period.num), slot)}
+        >
+          {content}
+        </button>
+      );
+    }
+    return (
+      <div
+        key={`${slot.subject}-${slot.teacher}-${index}`}
+        className={className}
+        data-day={day}
+        data-period={period.num}
+      >
+        {content}
+      </div>
+    );
+  };
 
   return (
     <div id="timetableGridContainer" className="timetable-container">
-      {/* Official printable header */}
       <div className="printable-official-header">
         <h2>{dataset.institution.college}</h2>
         <h3>
           {dataset.institution.department} ({dataset.institution.program})
         </h3>
         <p>
-          TIME TABLE - {activeYear.toUpperCase()} YEAR CIT ({dataset.institution.session}) |{' '}
+          TIME TABLE, {activeYear.toUpperCase()} YEAR CIT ({dataset.institution.session}) |{' '}
           {dataset.institution.shift} | w.e.f {dataset.institution.wef}
         </p>
-        <p style={{ fontSize: '8pt', color: '#475569' }}>
-          Generated on: {new Date().toLocaleDateString()}
-        </p>
+        <p className="printable-generated-line">Printed on: {k.dateLabel}</p>
       </div>
 
+      {query && (
+        <p className="search-match-count" role="status" aria-live="polite">
+          {matchCount === 0
+            ? `No slots in the ${activeYear} Year timetable match "${searchQuery.trim()}". All slots are dimmed; clear the search to see the full timetable.`
+            : `${matchCount} matching slot${matchCount === 1 ? '' : 's'} in the ${activeYear} Year timetable for "${searchQuery.trim()}". Non-matching slots are dimmed, not hidden.`}
+        </p>
+      )}
+
       <table className="timetable-table">
+        <caption className="timetable-caption">
+          Weekly timetable for {activeYear} Year CIT, Monday to Saturday.
+          {fridayFirst && fridayBreak
+            ? ` Friday uses special timing: periods start at ${formatClockTime(fridayFirst.start)} and the Jumma break runs ${formatPeriodRange(fridayBreak)}. Friday cells show their own times.`
+            : ''}
+          {staff ? ' Select a slot to edit it in this browser.' : ''}
+        </caption>
         <thead>
           <tr>
-            <th className="day-cell">Day / Period</th>
-            {headerPeriods.map((p, idx) => (
-              <th key={idx} className={p.isBreak ? 'break-col-header' : ''}>
+            <th scope="col" className="day-cell day-cell-sticky">
+              Day / Period
+            </th>
+            {headerPeriods.map((p) => (
+              <th
+                key={String(p.num)}
+                scope="col"
+                className={p.isBreak ? 'break-col-header' : undefined}
+              >
                 {p.label}
-                <div style={{ fontSize: '0.72rem', fontWeight: 'normal', color: 'var(--text-muted)' }}>
-                  {p.time}
-                </div>
+                <span className="period-time-line">{formatPeriodRange(p)}</span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dataset.days.map((day) => {
-            const isDayLive = day === currentDay;
+            const isToday = day === k.dayName;
             const isFriday = day === 'Friday';
-            const rowPeriods = getPeriodsForDay(day);
+            const rowPeriods = getPeriods(dataset, activeYear, day);
 
             return (
-              <tr key={day}>
-                <td
-                  className={`day-cell ${isDayLive ? 'live-day-header' : ''}`}
-                  style={isFriday ? { borderLeft: '4px solid #f59e0b' } : undefined}
+              <tr key={day} className={isToday ? 'today-row' : undefined}>
+                <th
+                  scope="row"
+                  className={`day-cell day-cell-sticky ${isToday ? 'live-day-header' : ''} ${
+                    isFriday ? 'friday-day-cell' : ''
+                  }`.trim()}
+                  aria-current={isToday ? 'date' : undefined}
                 >
                   {day}
-                  {isFriday && (
-                    <>
-                      <br />
-                      <span
-                        style={{
-                          fontSize: '0.58rem',
-                          color: '#f59e0b',
-                          fontWeight: 800,
-                          letterSpacing: '0.05em'
-                        }}
-                      >
-                        🕌 SPECIAL TIMING
-                      </span>
-                    </>
+                  {isToday && <span className="today-badge">Today</span>}
+                  {isFriday && fridayFirst && fridayBreak && (
+                    <span className="friday-timing-note">
+                      Special timing: starts {formatClockTime(fridayFirst.start)}, Jumma break{' '}
+                      {formatPeriodRange(fridayBreak)}
+                    </span>
                   )}
-                </td>
+                </th>
 
-                {rowPeriods.map((p, pIdx) => {
+                {rowPeriods.map((p) => {
                   if (p.isBreak) {
-                    if (isFriday) {
-                      return (
-                        <td
-                          key={pIdx}
-                          className="break-cell"
-                          style={{
-                            background:
-                              'repeating-linear-gradient(45deg,rgba(245,158,11,0.10),rgba(245,158,11,0.10) 6px,transparent 6px,transparent 12px)',
-                            borderLeft: '2px dashed #f59e0b',
-                            borderRight: '2px dashed #f59e0b',
-                            textAlign: 'center',
-                            verticalAlign: 'middle',
-                            padding: '6px 4px'
-                          }}
-                        >
-                          <div style={{ fontSize: '1.2rem', lineHeight: 1.2 }}>🕌</div>
-                          <div style={{ fontWeight: 800, fontSize: '0.7rem', color: '#92400e', marginTop: '2px' }}>
-                            JUMMA
-                          </div>
-                          <div style={{ fontSize: '0.62rem', color: '#b45309', fontWeight: 700 }}>{p.time}</div>
-                        </td>
-                      );
-                    }
+                    const isLiveBreak = isToday && p.num === activePeriodNum;
                     return (
-                      <td key={pIdx} className="break-cell">
-                        ☕<br />
-                        <span style={{ fontSize: '0.7rem' }}>BREAK</span>
-                        <br />
-                        <span style={{ fontSize: '0.62rem', opacity: 0.7 }}>{p.time}</span>
+                      <td
+                        key={String(p.num)}
+                        className={`break-cell ${isFriday ? 'break-cell-friday' : ''} ${
+                          isLiveBreak ? 'live-active-slot' : ''
+                        }`.trim()}
+                      >
+                        <span className="break-cell-icon" aria-hidden="true">
+                          <i className={isFriday ? 'fas fa-mosque' : 'fas fa-mug-hot'}></i>
+                        </span>
+                        <span className="break-cell-label">
+                          {isFriday ? 'Jumma break' : 'Break'}
+                        </span>
+                        <span className="break-cell-time">{formatPeriodRange(p)}</span>
+                        {isLiveBreak && <span className="visually-hidden">(break is running now)</span>}
                       </td>
                     );
                   }
 
                   const slots = (timetableData[day] || []).filter((s) => s.period === p.num);
-                  const slot = slots.length > 0 ? slots[0] : null;
+                  const isLiveNow = isToday && p.num === activePeriodNum;
 
-                  let isMatch = true;
-                  if (slot && searchQuery.trim()) {
-                    const text = `${slot.subject} ${slot.teacher} ${slot.room}`.toLowerCase();
-                    isMatch = text.includes(searchQuery.toLowerCase().trim());
-                  }
-
-                  const timeSub = isFriday ? (
-                    <div
-                      style={{
-                        fontSize: '0.62rem',
-                        fontWeight: 700,
-                        color: '#0284c7',
-                        marginBottom: '4px',
-                        letterSpacing: '0.01em'
-                      }}
-                    >
-                      ⏱ {p.time}
-                    </div>
-                  ) : null;
-
-                  if (slot && isMatch) {
-                    const conflictCheck = isStaff
-                      ? schedulingService.checkConflicts(activeYear, day, Number(p.num), slot.teacher, slot.room, dataset)
-                      : { hasConflict: false, conflicts: [] };
-
-                    let typeBadge = <span className="badge-type badge-theory">Lecture</span>;
-                    if (slot.subject.includes('(P)')) {
-                      typeBadge = <span className="badge-type badge-practical">Practical</span>;
-                    } else if (slot.subject.includes('(T)') || slot.subject.includes('Theory')) {
-                      typeBadge = <span className="badge-type badge-theory">Theory</span>;
-                    }
-
-                    const isLiveNow = day === currentDay && p.num === activePeriodNum;
-
+                  if (slots.length > 0) {
                     return (
-                      <td key={pIdx}>
-                        <div
-                          className={`slot-card ${isLiveNow ? 'live-active-slot' : ''}`}
-                          data-day={day}
-                          data-period={p.num}
-                          onClick={() => onSlotClick(day, Number(p.num), slot)}
-                          style={{ cursor: isStaff ? 'pointer' : 'default' }}
-                        >
-                          {isLiveNow && (
-                            <span className="live-now-tag">
-                              <i className="fas fa-satellite-dish"></i> LIVE
-                            </span>
-                          )}
-                          {timeSub}
-                          <div className="slot-subject-row">
-                            <div className="slot-subject">{slot.subject}</div>
-                            {typeBadge}
-                          </div>
-                          <div className="slot-teacher">
-                            <i className="fas fa-user-tie"></i> {slot.teacher}
-                          </div>
-                          <div className="slot-room">
-                            <i className="fas fa-door-open"></i> {slot.room}
-                          </div>
-                          {conflictCheck.hasConflict && (
-                            <div
-                              className="conflict-badge"
-                              title={conflictCheck.conflicts.join('\n')}
-                            >
-                              <i className="fas fa-exclamation-triangle"></i> Conflict
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    );
-                  } else if (slot && !isMatch) {
-                    return (
-                      <td key={pIdx}>
-                        <div className="free-slot" style={{ opacity: 0.3 }}>
-                          {timeSub}Hidden
-                        </div>
-                      </td>
-                    );
-                  } else {
-                    return (
-                      <td key={pIdx}>
-                        <div
-                          className="free-slot"
-                          onClick={() => (isStaff ? onSlotClick(day, Number(p.num)) : undefined)}
-                          style={{ cursor: isStaff ? 'pointer' : 'default' }}
-                        >
-                          {timeSub}
-                          {isStaff ? (
-                            <>
-                              <i className="fas fa-plus" style={{ fontSize: '0.75rem' }}></i> Add
-                            </>
-                          ) : (
-                            'No Classes Scheduled'
-                          )}
-                        </div>
+                      <td key={String(p.num)}>
+                        {slots.map((slot, index) => renderSlot(day, p, slot, isFriday, index))}
                       </td>
                     );
                   }
+
+                  const emptyContent = (
+                    <>
+                      {isFriday && (
+                        <span className="slot-time-sub">
+                          <i className="fas fa-clock" aria-hidden="true"></i>{' '}
+                          {formatPeriodRange(p)}
+                        </span>
+                      )}
+                      <span className="free-slot-label">No class scheduled</span>
+                      {staff && (
+                        <span className="free-slot-add">
+                          <i className="fas fa-plus" aria-hidden="true"></i> Add class
+                        </span>
+                      )}
+                    </>
+                  );
+
+                  return (
+                    <td key={String(p.num)}>
+                      {staff ? (
+                        <button
+                          type="button"
+                          className={`free-slot free-slot-button ${isLiveNow ? 'live-active-slot' : ''}`.trim()}
+                          aria-label={`Add a class on ${day} ${p.label}, ${formatPeriodRange(p)}. No class is scheduled in this period.`}
+                          onClick={() => onSlotClick(day, Number(p.num))}
+                        >
+                          {emptyContent}
+                        </button>
+                      ) : (
+                        <div className={`free-slot ${isLiveNow ? 'live-active-slot' : ''}`.trim()}>
+                          {emptyContent}
+                        </div>
+                      )}
+                    </td>
+                  );
                 })}
               </tr>
             );
@@ -278,7 +306,6 @@ export const TimetableGrid: React.FC<TimetableGridProps> = ({
         </tbody>
       </table>
 
-      {/* Printable signature footer */}
       <div className="printable-signature-footer">
         <div className="sig-box">{dataset.institution.signatories.incharge}</div>
         <div className="sig-box">{dataset.institution.signatories.hod}</div>
