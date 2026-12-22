@@ -1,7 +1,7 @@
 /*
  * ═══════════════════════════════════════════════════════════════════
- * GCT BHAKKAR — DAE CIT TIMETABLE PLATFORM
- * Premium Design System v4.0 — Glass + Gradient + Glow Aesthetic
+ * GCT BHAKKAR - DAE CIT TIMETABLE PLATFORM
+ * Premium Design System v4.0 - Glass + Gradient + Glow Aesthetic
  * Designed & Developed by Aliyan Ansari (DAE CIT 3rd Year Student)
  * Government College of Technology (GCT), Bhakkar
  * ═══════════════════════════════════════════════════════════════════
@@ -24,14 +24,14 @@
   --warning:          #F59E0B;
   --danger:           #EF4444;
 
-  /* Surfaces — Light */
+  /* Surfaces - Light */
   --bg:               #F8FAFC;
   --bg-elevated:      #FFFFFF;
   --bg-muted:         #F1F5F9;
   --border:           #E2E8F0;
   --border-subtle:    #F1F5F9;
 
-  /* Text — Light */
+  /* Text - Light */
   --text:             #0F172A;
   --text-secondary:   #475569;
   --text-muted:       #94A3B8;
@@ -829,7 +829,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); }
   flex-shrink: 0;
 }
 
-/* Year selector — segmented pill control */
+/* Year selector - segmented pill control */
 .tabs-group.year-tabs {
   display: flex;
   background: var(--bg-muted);
@@ -867,7 +867,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); }
   color: var(--text);
 }
 
-/* View tabs — underline style */
+/* View tabs - underline style */
 .tabs-group.view-tabs {
   display: flex;
   align-items: center;
@@ -1641,7 +1641,7 @@ footer {
 .printable-official-header, .printable-signature-footer { display: none; }
 
 /* ─────────────────────────────────────────────────────────────────── */
-/* RESPONSIVE — TABLET                                                   */
+/* RESPONSIVE - TABLET                                                   */
 /* ─────────────────────────────────────────────────────────────────── */
 @media (max-width: 1280px) {
   .main-wrapper { padding: 0 1rem; }
@@ -1650,7 +1650,7 @@ footer {
 }
 
 /* ─────────────────────────────────────────────────────────────────── */
-/* RESPONSIVE — MOBILE                                                   */
+/* RESPONSIVE - MOBILE                                                   */
 /* ─────────────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .dept-header { padding: 0.75rem 1rem; }
@@ -1667,4 +1667,234 @@ footer {
   .search-kbd-hint { display: none; }
   .tabs-group.year-tabs .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
   .tabs-group.view-tabs { overflow-x: auto; }
+}
+
+/* Institute refinement: official department tool.
+   Deep green is the college identity colour; surfaces stay solid so the
+   timetable reads like an official notice board, not a marketing page.
+   Motion is limited to state feedback. */
+:root {
+  --text-muted: #5B6B7C;
+  --border: #D7DEE6;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --shadow-sm: 0 1px 3px rgba(15,23,42,0.08);
+  --shadow-md: 0 4px 14px rgba(15,23,42,0.10);
+  --shadow-lg: 0 12px 32px rgba(15,23,42,0.16);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+.dark-theme { --text-muted: #A8B6C6; --border: #2A3850; }
+
+button, a[href], select, label[for], input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+:focus-visible { outline: 3px solid #0E7A5F; outline-offset: 2px; border-radius: 4px; }
+.dark-theme :focus-visible { outline-color: #34D399; }
+.btn, .tab-btn, .gateway-tab-btn, .close-btn { min-height: 44px; }
+.close-btn { min-width: 44px; }
+.form-input, .form-select { min-height: 44px; font-size: 16px; }
+@media (min-width: 769px) { .form-input, .form-select { font-size: 0.9rem; } }
+
+/* Solid institutional surfaces, no glass, glow, or gradient decoration */
+.auth-gateway { background: #0B2E25; }
+.auth-gateway::before { display: none; }
+.gateway-card { background: #10231E; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--shadow-lg); border-color: rgba(255,255,255,0.16); }
+.gateway-card::before { background: #0E7A5F; }
+.gateway-logo-badge, .gateway-tab-btn.active, .gateway-card .btn-primary,
+.btn-primary, .tab-btn.year-tab-btn.active, .dept-logo { background: #00684A !important; box-shadow: none !important; }
+.gateway-card .btn-primary:hover, .btn-primary:hover { background: #00573E !important; transform: none !important; }
+.dept-header { background: #0B2E25; box-shadow: none; border-bottom: 3px solid #00684A; }
+.dept-header::after { display: none; }
+.live-tracker-banner { background: #0F3D30; box-shadow: none; }
+.live-tracker-banner::before { display: none; }
+.live-tracker-banner.is-break { background: #5C430A; }
+.live-tracker-banner.is-free { background: #26313D; }
+.pulse-dot { animation: none; box-shadow: none; }
+.tracker-progress-fill { background: #7BD3AE; }
+.role-badge.hod, .role-badge.admin { background: #7C2D12; box-shadow: none; }
+.role-badge.faculty, .role-badge.teacher { background: #14532D; box-shadow: none; }
+.controls-bar.admin-bar { background: var(--bg-elevated); border-left: 3px solid #00684A; }
+.notice-card { border-left-width: 1px; }
+.notice-card:hover { transform: none; }
+.slot-card { border-left-width: 3px; box-shadow: none; }
+.slot-card.live-active-slot { box-shadow: inset 0 0 0 2px #00684A; animation: none; }
+.live-now-tag { background: #00684A; animation: none; }
+.live-now-tag::before { animation: none; }
+.modal-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(8,20,16,0.62); }
+.modal-container { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.timetable-table th { background: #EAF2EE; }
+.dark-theme .timetable-table th { background: #16281F; }
+.break-cell { background: #FBF3DF !important; }
+.dark-theme .break-cell { background: #2E2712 !important; }
+.badge-tp { background: #E3EFE8; }
+
+/* Search, filter, expand and audit helpers used by components */
+.section-toolbar, .list-toolbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin: 1rem 0; }
+.section-search, .list-search { position: relative; flex: 1 1 240px; max-width: 420px; }
+.search-clear-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 44px; min-height: 44px; background: none; border: none; color: var(--text-secondary); font-size: 1rem; }
+.search-match-count, .result-count { font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; }
+.slot-card.search-match { box-shadow: inset 0 0 0 2px #B45309; }
+.slot-card.search-dim, .free-slot.search-dim { opacity: 0.38; }
+.expand-btn, .card-expand-btn { min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text); font-weight: 700; font-family: var(--font-body); }
+.teacher-schedule, .room-schedule, .expanded-schedule { margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+.schedule-day-group { margin-bottom: 0.6rem; }
+.schedule-day-group h5 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 0.25rem; }
+.schedule-day-group ul, .audit-list { list-style: none; }
+.schedule-day-group li, .audit-list li { padding: 0.3rem 0; border-bottom: 1px solid var(--border-subtle); font-size: 0.85rem; }
+.empty-state { padding: 2rem 1rem; text-align: center; color: var(--text-secondary); border: 1px dashed var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); }
+.field-error, .form-error { color: #B91C1C; font-size: 0.83rem; font-weight: 600; margin-top: 0.35rem; }
+.dark-theme .field-error, .dark-theme .form-error { color: #FCA5A5; }
+.local-only-note, .demo-note { font-size: 0.82rem; color: var(--text-secondary); background: var(--bg-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
+.gateway-card .local-only-note, .gateway-card .demo-note { background: rgba(255,255,255,0.06); color: #CBD5E1; border-color: rgba(255,255,255,0.16); }
+.pinned-badge { background: #FEF3C7; color: #92400E; border-radius: 4px; padding: 0.1rem 0.45rem; font-size: 0.72rem; font-weight: 800; }
+.dark-theme .pinned-badge { background: rgba(245,158,11,0.2); color: #FCD34D; }
+.overload-badge { background: #FEE2E2; color: #991B1B; }
+.next-class-text { font-size: 0.85rem; font-weight: 600; opacity: 0.92; }
+.confirm-actions, .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 1.25rem; }
+.btn-danger { background: #B91C1C; color: #fff; border: 1px solid #991B1B; }
+.btn-danger:hover { background: #991B1B; }
+button.slot-card, button.free-slot { width: 100%; text-align: left; font-family: var(--font-body); color: var(--text); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Timetable: sticky day column so phone scrolling keeps the day visible */
+.timetable-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.timetable-table td.day-cell, .timetable-table th.day-cell {
+  position: sticky; left: 0; z-index: 5; background: #EAF2EE; min-width: 92px;
+  box-shadow: 2px 0 0 var(--border);
+}
+.dark-theme .timetable-table td.day-cell, .dark-theme .timetable-table th.day-cell { background: #16281F; }
+.timetable-table td.day-cell.live-day-header { background: #CDE8DA; }
+.dark-theme .timetable-table td.day-cell.live-day-header { background: #1C3A2B; }
+
+@media (max-width: 768px) {
+  .tracker-center { display: block; order: 3; flex-basis: 100%; text-align: left; }
+  .live-tracker-banner { flex-wrap: wrap; }
+  .tracker-right { flex-wrap: wrap; }
+  .btn span { display: inline; }
+  .header-actions .btn { padding: 0.5rem 0.65rem; font-size: 0.78rem; }
+  .brand-titles p { font-size: 0.72rem; }
+  .controls-bar { align-items: stretch; }
+  .search-filter-box, .input-icon-wrapper { width: 100%; }
+  .tabs-group.view-tabs { max-width: 100%; }
+  .tab-btn.nav-view-btn { white-space: nowrap; min-height: 44px; }
+  .gateway-card { padding: 1.4rem 1.1rem; }
+  .modal-container { width: calc(100% - 1.5rem); padding: 1.2rem; }
+  footer { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Official print: one year timetable, landscape, signatures */
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  .modal-overlay, .search-match-count { display: none !important; }
+  .timetable-table td.day-cell, .timetable-table th.day-cell { position: static; box-shadow: none; background: #fff !important; }
+  .slot-card.search-dim, .free-slot.search-dim { opacity: 1 !important; }
+  .slot-card { border-left: none !important; }
+  .badge-type { display: none !important; }
+  .printable-official-header p { font-size: 10pt; margin: 2px 0; }
+  .timetable-table { page-break-inside: avoid; }
+  .printable-signature-footer { page-break-inside: avoid; }
+}
+
+/* Component hooks from institute functionality pass */
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.skip-link { position:absolute; left:1rem; top:-60px; z-index:100000; background:#00684A; color:#fff; padding:0.7rem 1rem; border-radius:6px; font-weight:700; }
+.skip-link:focus { top:1rem; }
+.field-hint { font-size:0.82rem; color:var(--text-secondary); margin-top:0.35rem; }
+.gateway-card .field-hint { color:#B8C6D6; }
+.button-row { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; }
+.empty-inline { color:var(--text-secondary); font-size:0.88rem; padding:0.75rem 0; }
+.free-indication { color:#047857; font-weight:700; font-size:0.84rem; }
+.dark-theme .free-indication { color:#6EE7B7; }
+.gateway-meta-line { font-size:0.8rem; color:#A7F3D0; font-weight:700; margin-top:0.35rem; }
+.gateway-note { font-size:0.83rem; color:#CBD5E1; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:8px; padding:0.65rem 0.8rem; margin-bottom:1rem; }
+.gateway-note-warning { border-color:rgba(245,158,11,0.55); color:#FDE68A; }
+.gateway-submit-btn { width:100%; justify-content:center; }
+.header-meta-line { font-size:0.76rem; color:#B8C6D6; margin-top:0.15rem; }
+.header-action-btn, .btn-icon { min-width:44px; min-height:44px; }
+.btn-danger-outline { background:transparent; color:#FCA5A5; border:1px solid rgba(252,165,165,0.6); }
+.btn-danger-outline:hover { background:rgba(185,28,28,0.25); }
+.role-badge.student { background:#14532D; color:#fff; box-shadow:none; }
+.tracker-datetime { font-size:0.78rem; font-weight:700; opacity:0.9; font-variant-numeric:tabular-nums; }
+.tracker-next { font-size:0.86rem; font-weight:600; margin-top:0.2rem; }
+.live-tracker-banner:not(.is-live-now) .pulse-dot { background:#94A3B8; }
+.search-scope-note { font-size:0.8rem; color:var(--text-secondary); flex-basis:100%; }
+.timetable-caption { text-align:left; font-weight:700; padding:0.8rem 1rem; color:var(--text); caption-side:top; }
+.period-time-line, .printable-generated-line { font-size:0.72rem; font-weight:600; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+.day-cell-sticky { position:sticky; left:0; z-index:5; }
+.today-badge { display:inline-block; background:#00684A; color:#fff; border-radius:4px; padding:0.08rem 0.4rem; font-size:0.68rem; font-weight:800; margin-left:0.35rem; vertical-align:middle; }
+.friday-timing-note { font-size:0.66rem; font-weight:700; color:#92400E; display:block; margin-top:0.25rem; }
+.dark-theme .friday-timing-note { color:#FCD34D; }
+.break-cell-label { font-weight:800; font-size:0.72rem; letter-spacing:0.04em; }
+.break-cell-time { font-size:0.66rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.slot-card-button, .free-slot-button { width:100%; text-align:left; font-family:var(--font-body); color:var(--text); }
+.slot-match { box-shadow:inset 0 0 0 2px #B45309 !important; }
+.slot-dimmed { opacity:0.38; }
+.free-slot-label { font-size:0.8rem; color:var(--text-secondary); }
+.free-slot-add { font-weight:700; color:#047857; }
+.dark-theme .free-slot-add { color:#6EE7B7; }
+.section-heading { font-family:var(--font-display); font-size:1.15rem; font-weight:800; margin:1.25rem 0 0.35rem; display:flex; align-items:center; gap:0.5rem; }
+.section-summary { color:var(--text-secondary); font-size:0.88rem; margin-bottom:0.5rem; }
+.card-grid, .dashboard-card-grid, .substitute-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:1rem; margin-bottom:1.25rem; }
+.card-title-row { display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; }
+.card-title { font-family:var(--font-display); font-weight:800; font-size:1rem; }
+.card-subtitle { color:var(--text-secondary); font-size:0.83rem; margin:0.2rem 0 0.6rem; }
+.card-text { color:var(--text-secondary); font-size:0.88rem; margin:0.45rem 0 0.8rem; }
+.workload-card, .lab-card, .dashboard-card, .substitute-result-card { background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); padding:1rem; }
+.overload-flag { background:#FEE2E2; color:#991B1B; border-radius:4px; padding:0.12rem 0.45rem; font-size:0.72rem; font-weight:800; white-space:nowrap; }
+.dark-theme .overload-flag { background:rgba(239,68,68,0.22); color:#FCA5A5; }
+.schedule-panel { margin-top:0.8rem; border-top:1px solid var(--border); padding-top:0.7rem; }
+.schedule-group { margin-bottom:0.65rem; }
+.schedule-group-heading { font-size:0.78rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin-bottom:0.25rem; }
+.schedule-list { list-style:none; }
+.schedule-item { display:flex; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; padding:0.32rem 0; border-bottom:1px solid var(--border-subtle); font-size:0.85rem; font-variant-numeric:tabular-nums; }
+.schedule-item-meta { color:var(--text-secondary); }
+.occupancy-summary { display:flex; flex-wrap:wrap; gap:0.4rem; margin:0.6rem 0; }
+.occupancy-busy, .occupancy-free { font-size:0.76rem; font-weight:700; border-radius:4px; padding:0.22rem 0.5rem; border:1px solid var(--border); }
+.occupancy-busy { background:#EAF2EE; color:#14532D; }
+.occupancy-free { background:var(--bg-muted); color:var(--text-secondary); }
+.dark-theme .occupancy-busy { background:#1C3A2B; color:#A7F3D0; }
+.notice-article { background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); padding:1rem; margin-bottom:0.85rem; }
+.notice-meta-item { display:inline-flex; align-items:center; gap:0.35rem; }
+.notice-category-badge, .notice-local-badge { background:var(--bg-muted); color:var(--text-secondary); border:1px solid var(--border); border-radius:4px; padding:0.1rem 0.45rem; font-size:0.72rem; font-weight:800; }
+.notice-pinned-badge { background:#FEF3C7; color:#92400E; border-radius:4px; padding:0.1rem 0.45rem; font-size:0.72rem; font-weight:800; }
+.dark-theme .notice-pinned-badge { background:rgba(245,158,11,0.2); color:#FCD34D; }
+.notice-content { margin-top:0.45rem; }
+.notice-textarea { width:100%; min-height:110px; padding:0.65rem 0.85rem; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-elevated); color:var(--text); font-family:var(--font-body); font-size:16px; }
+@media (min-width:769px){ .notice-textarea{font-size:0.9rem;} }
+.dashboard-section { margin-top:1.25rem; }
+.audit-summary { font-weight:700; margin-bottom:0.6rem; }
+.audit-details { margin-top:0.7rem; }
+.audit-group { margin-bottom:0.8rem; }
+.audit-group-heading { font-size:0.85rem; font-weight:800; margin-bottom:0.3rem; }
+.substitute-card { background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-md); padding:1rem; margin-bottom:1.25rem; }
+.substitute-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.85rem; margin-bottom:0.9rem; }
+.substitute-results { margin-top:1rem; }
+.dashboard-admin-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; background:var(--bg-elevated); border:1px solid var(--border); border-left:3px solid #00684A; border-radius:var(--radius-md); padding:0.9rem 1rem; }
+.dashboard-admin-note { font-size:0.84rem; color:var(--text-secondary); }
+.modal-actions-split { justify-content:space-between; }
+.conflict-message { background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; border-radius:8px; padding:0.7rem 0.85rem; font-size:0.86rem; margin-top:0.8rem; }
+.dark-theme .conflict-message { background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.4); color:#FCA5A5; }
+.delete-confirm { background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:0.8rem; margin-top:0.9rem; }
+.dark-theme .delete-confirm { background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.4); }
+.qr-modal-container { text-align:center; max-width:420px; }
+.qr-image-frame { background:#fff; border:1px solid var(--border); border-radius:10px; padding:1rem; width:fit-content; margin:0.5rem auto 1rem; }
+.qr-image-frame img { display:block; width:220px; height:220px; }
+.qr-loading-text, .qr-period-line { color:var(--text-secondary); font-size:0.88rem; font-weight:600; }
+.qr-error-text { color:#B91C1C; font-weight:700; }
+.qr-code-row { margin:0.6rem 0; }
+.qr-code-button { min-height:44px; padding:0.5rem 0.9rem; border:1px solid var(--border); border-radius:6px; background:var(--bg-muted); color:var(--text); font-family:var(--font-mono); font-weight:700; word-break:break-all; }
+.qr-rotate-btn { width:100%; justify-content:center; margin-top:0.8rem; }
+@media (max-width:768px){
+  .card-grid,.dashboard-card-grid,.substitute-grid{grid-template-columns:1fr;}
+  .schedule-item{flex-direction:column;gap:0.1rem;}
+  .qr-image-frame img{width:190px;height:190px;}
+}
+@media print {
+  .timetable-caption, .today-badge, .friday-timing-note { display:none !important; }
+  .slot-dimmed { opacity:1 !important; }
 }
