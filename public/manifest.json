@@ -1,6 +1,6 @@
 {
-  "short_name": "CIT Operations",
-  "name": "DAE CIT Department Academic Operations Platform - GCT Bhakkar",
+  "short_name": "CIT Timetable",
+  "name": "DAE CIT Timetable - GCT Bhakkar",
   "icons": [
     {
       "src": "https://img.icons8.com/color/192/graduation-cap.png",
@@ -10,7 +10,7 @@
   ],
   "start_url": "./index.html",
   "background_color": "#0f172a",
-  "theme_color": "#1e3a8a",
+  "theme_color": "#00684a",
   "display": "standalone",
   "orientation": "portrait"
 }
