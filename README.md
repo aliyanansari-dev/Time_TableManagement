@@ -1,65 +1,52 @@
-# DAE CIT Academic Operations Platform — React Application
+# DAE CIT Timetable - GCT Bhakkar
 
-Enterprise Academic Operations Platform for the **Department of Computer Information Technology (CIT)** at **Government College of Technology (GCT), Bhakkar**.
+Timetable viewer for the **Department of Computer Information Technology (CIT)** at **Government College of Technology (GCT), Bhakkar**, built with React, TypeScript, and Vite.
 
 - **Session**: Self Finance (2026–27)
 - **Shift**: Afternoon Shift (12:10 PM – 05:20 PM)
-- **Revised**: Effective w.e.f 14-09-2026
+- **Timetable revision**: Effective w.e.f 14-09-2026
 - **Designed & Developed by**: Aliyan Ansari (DAE CIT 3rd Year)
+- **Live site**: https://time-table-management-pearl.vercel.app/
 
----
+## What it does
 
-## 🌟 Core Features & Business Logic Preserved
+- Three-year timetable grid (1st, 2nd, 3rd Year) with theory/practical badges, search (`Ctrl+K` / `⌘K`), and a print-friendly sheet with the official signature block.
+- Live period tracker in Pakistan Standard Time (`Asia/Karachi`), including the Friday/Jumma schedule (11:10 AM start, 1:10 PM – 2:00 PM break) and the 1st Year shifted schedule (11:30 AM start).
+- Faculty workload view (periods per week, overload flag over 20) and lab/room usage view.
+- Notice board.
+- Calendar export: weekly recurring `.ics` file per year group, starting the week of Monday 14-09-2026.
+- CSV export of every scheduled slot.
+- Staff demo dashboard: timetable audit (real teacher/room clash detection by clock time, plus overloads), substitution finder (teachers free at a given time, ranked by subject taught and workload), and a demo passcode QR.
 
-1. **Mandatory Authentication Gateway**:
-   - **Student Access**: Roll number validation with year auto-detection (`26-CIT` → 1st Year, `25-CIT` → 2nd Year, `24-CIT` → 3rd Year) and shorthand completion (e.g. `105` → `26-CIT-105`).
-   - **HOD / Faculty Portal**: Dedicated administrative portal for Department Head and Teaching Staff.
-   - Persistent user sessions and profile badge in header.
+## Honest limitations
 
-2. **Live Active Period Tracker**:
-   - Real-time time synchronization with Pakistan Standard Time (`Asia/Karachi`).
-   - Period-specific progress bar indicator (0–100%).
-   - Automatic handling of Jumma Prayer timing on Friday (11:10 AM start with extended 1:10 PM – 2:00 PM Jumma break) and 1st Year shifted schedule (11:30 AM start).
-   - Live glowing card indicator with `LIVE` satellite pulse.
+This is a front-end-only app. There is **no backend, no account system, and no shared database yet**:
 
-3. **Timetable Matrix & Conflict Detection**:
-   - Multi-year switching (1st Year, 2nd Year, 3rd Year).
-   - Interactive schedule with theory vs practical badges.
-   - Conflict detection blocking clashing room or teacher allocations across sections.
-   - Official signature block (Time Table Incharge, HOD CIT, Academic Incharge).
+- The student entry only checks the roll-number format to pick the right year. Identity is not verified.
+- Staff access is a **local demo** (choose HOD or Faculty demo). There is no password because there is nothing server-side to check it against.
+- Timetable edits, notices, theme, and profile are saved in the browser's `localStorage` only. They do not reach students or other devices, and clearing browser data removes them.
+- The QR code is a real, scannable QR encoding a short-lived demo passcode, but scanning it does **not** record or verify attendance. Real attendance needs a server to issue and validate codes.
+- The audit reports clashes in the current timetable; it does not generate a new timetable.
 
-4. **Faculty Workload & Lab Utilization Views**:
-   - Faculty view tracking assigned periods per week and overload alerts (>20 periods/week).
-   - Lab usage tracking across Computer Lab-1, Software Lab, Autocad Lab, Applied Electronics Lab, etc.
+Real staff authentication, shared timetable/notices, and attendance records need a backend (for example Node/Express with a database) - that is future work, not part of this repo today.
 
-5. **HOD Operations Platform**:
-   - Constraint-satisfaction automated draft timetable generator.
-   - Dynamic 15-minute rotating QR code attendance generator.
-   - Accreditation CSV export for PBTE & DAE quality audits.
-   - Smart substitution engine recommending available faculty members based on specialization and workload.
-   - Timetable reset to official w.e.f 14-09-2026 revision.
+## Tech stack
 
-6. **Calendar & PDF Export**:
-   - RFC-5545 `.ics` iCalendar subscription export.
-   - Print-optimized PDF timetable layout.
-   - Instant search filter with `⌘K` / `Ctrl+K` shortcut.
+- React 19 + TypeScript + Vite
+- `qrcode` for rendering the demo passcode QR
+- Custom CSS design system (light/dark theme), FontAwesome icons, Google Fonts
+- Vitest for unit tests
 
----
-
-## 🚀 Tech Stack
-
-- **Framework**: React 19 + TypeScript + Vite
-- **Styling**: Premium GCT Bhakkar Glassmorphism Design System (CSS tokens, dark/light theme)
-- **Icons & Typography**: FontAwesome 6, Plus Jakarta Sans, Inter, JetBrains Mono
-
----
-
-## 💻 Development
+## Development
 
 ```bash
-# Start development server
-npm run dev
-
-# Build production bundle
-npm run build
+npm ci
+npm run dev      # dev server on port 3000
+npm test         # unit tests
+npm run build    # typecheck + production build into dist/
+npm run preview  # preview the production build
 ```
+
+## Deployment
+
+The production build is a static site in `dist/` with relative asset paths (`base: './'`), so it works on GitHub Pages (see `.github/workflows/deploy.yml`, which uploads `./dist`) and on Vercel as a Vite project with output directory `dist`.
